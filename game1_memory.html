@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>記憶配對遊戲</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+.container { text-align: center; max-width: 520px; width: 100%; }
+h1 { font-size: 2rem; color: #fff; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); margin-bottom: 10px; }
+.stats { display: flex; justify-content: center; gap: 30px; margin-bottom: 20px; }
+.stat-box { background: rgba(255,255,255,0.2); padding: 8px 20px; border-radius: 15px; color: #fff; font-size: 1.1rem; font-weight: bold; }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 400px; margin: 0 auto 20px; }
+.card { aspect-ratio: 1; perspective: 600px; cursor: pointer; }
+.card-inner { width: 100%; height: 100%; position: relative; transition: transform 0.5s; transform-style: preserve-3d; border-radius: 12px; }
+.card.flipped .card-inner { transform: rotateY(180deg); }
+.card.matched .card-inner { transform: rotateY(180deg); }
+.card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 2.8rem; box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+.card-back { background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%); border: 3px solid rgba(255,255,255,0.4); }
+.card-back::after { content: "?"; font-size: 2.5rem; color: rgba(255,255,255,0.7); font-weight: bold; }
+.card-front { background: #fff; transform: rotateY(180deg); border: 3px solid #fff; }
+.card.matched .card-front { background: #e8ffe8; border-color: #66bb6a; }
+.btn-row { display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; }
+.btn {
+  padding: 12px 30px; border: none; border-radius: 25px; font-size: 1.2rem;
+  font-weight: bold; cursor: pointer; color: #fff; transition: all 0.3s;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2); text-decoration: none;
+}
+.btn:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(0,0,0,0.3); }
+.btn-home { background: linear-gradient(135deg, #667eea, #764ba2); }
+.btn-reset { background: linear-gradient(135deg, #f093fb, #f5576c); }
+.win-overlay {
+  display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.6); justify-content: center; align-items: center; z-index: 100;
+}
+.win-overlay.show { display: flex; }
+.win-box { background: #fff; border-radius: 30px; padding: 40px; text-align: center; max-width: 400px; animation: popIn 0.5s ease; }
+@keyframes popIn { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
+.win-box h2 { font-size: 2.5rem; margin-bottom: 15px; }
+.win-box p { font-size: 1.2rem; margin-bottom: 20px; color: #666; }
+.stars { font-size: 3rem; margin-bottom: 15px; }
+footer { color: rgba(255,255,255,0.6); font-size: 0.85rem; margin-top: 15px; }
+.confetti { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 99; }
+.piece { position: absolute; width: 10px; height: 10px; animation: fall linear forwards; }
+@keyframes fall { 0% { transform: translateY(-20px) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🧠 記憶配對</h1>
+  <div class="stats">
+    <div class="stat-box">❓ 翻牌：<span id="moves">0</span></div>
+    <div class="stat-box">✅ 配對：<span id="pairs">0</span>/6</div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="btn-row">
+    <a class="btn btn-home" href="index.html">🏠 回主選單</a>
+    <button class="btn btn-reset" onclick="resetGame()">🔄 重新開始</button>
+  </div>
+  <footer>製作人：81410322 李筱蕙</footer>
+</div>
+<div class="win-overlay" id="winOverlay">
+  <div class="win-box">
+    <div class="stars">🎉⭐🎉</div>
+    <h2>你贏了！</h2>
+    <p>你用了 <strong id="finalMoves">0</strong> 步完成配對！</p>
+    <button class="btn btn-reset" onclick="resetGame(); document.getElementById('winOverlay').classList.remove('show');">🔄 再玩一次</button>
+    <br><br>
+    <a class="btn btn-home" href="index.html">🏠 回主選單</a>
+  </div>
+</div>
+<div class="confetti" id="confetti"></div>
+<script>
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function playTone(freq, startTime, duration, vol) {
+  const ctx = getAudioCtx();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.frequency.setValueAtTime(freq, startTime);
+  gain.gain.setValueAtTime(0, startTime);
+  gain.gain.linearRampToValueAtTime(vol, startTime + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+  osc.start(startTime);
+  osc.stop(startTime + duration);
+}
+function playCorrect() {
+  playTone(523, getAudioCtx().currentTime, 0.15, 0.3);
+  playTone(659, getAudioCtx().currentTime + 0.12, 0.2, 0.3);
+}
+function playWin() {
+  const t = getAudioCtx().currentTime;
+  [523, 659, 784, 1047].forEach((f, i) => playTone(f, t + i * 0.15, 0.3, 0.25));
+}
+const emojis = ['🐶','🐱','🐰','🐼','🐸','🦊'];
+let cards = [];
+let flippedCards = [];
+let matchedPairs = 0;
+let moves = 0;
+let isLocked = false;
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function initGrid() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  cards = [];
+  flippedCards = [];
+  matchedPairs = 0;
+  moves = 0;
+  isLocked = false;
+  document.getElementById('moves').textContent = '0';
+  document.getElementById('pairs').textContent = '0/6';
+  document.getElementById('winOverlay').classList.remove('show');
+  const pairs = shuffle([...emojis]);
+  let deck = [];
+  pairs.forEach((emoji, idx) => { deck.push({ id: idx * 2, pairId: idx, emoji }); deck.push({ id: idx * 2 + 1, pairId: idx, emoji }); });
+  shuffle(deck);
+  deck.forEach((card, index) => {
+    const div = document.createElement('div');
+    div.className = 'card';
+    div.dataset.index = index;
+    div.dataset.pairId = card.pairId;
+    const inner = document.createElement('div');
+    inner.className = 'card-inner';
+    inner.innerHTML = '<div class="card-face card-back"></div><div class="card-face card-front">' + card.emoji + '</div>';
+    div.appendChild(inner);
+    div.addEventListener('click', () => flipCard(div));
+    grid.appendChild(div);
+    cards.push(div);
+  });
+}
+function flipCard(card) {
+  if (isLocked) return;
+  if (card.classList.contains('flipped') || card.classList.contains('matched')) return;
+  if (flippedCards.length >= 2) return;
+  card.classList.add('flipped');
+  flippedCards.push(card);
+  if (flippedCards.length === 2) {
+    moves++;
+    document.getElementById('moves').textContent = moves;
+    checkMatch();
+  }
+}
+function checkMatch() {
+  isLocked = true;
+  const [a, b] = flippedCards;
+  if (a.dataset.pairId === b.dataset.pairId) {
+    playCorrect();
+    a.classList.add('matched');
+    b.classList.add('matched');
+    matchedPairs++;
+    document.getElementById('pairs').textContent = matchedPairs + '/6';
+    flippedCards = [];
+    isLocked = false;
+    if (matchedPairs === 6) {
+      setTimeout(showWin, 600);
+    }
+  } else {
+    setTimeout(() => {
+      a.classList.remove('flipped');
+      b.classList.remove('flipped');
+      flippedCards = [];
+      isLocked = false;
+    }, 800);
+  }
+}
+function showWin() {
+  playWin();
+  document.getElementById('finalMoves').textContent = moves;
+  document.getElementById('winOverlay').classList.add('show');
+  launchConfetti();
+}
+function launchConfetti() {
+  const container = document.getElementById('confetti');
+  container.innerHTML = '';
+  const colors = ['#f44336','#e91e63','#9c27b0','#3f51b5','#03a9f4','#009688','#8bc34a','#ffeb3b','#ff9800','#ff5722'];
+  for (let i = 0; i < 80; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'piece';
+    piece.style.left = Math.random() * 100 + '%';
+    piece.style.width = (Math.random() * 8 + 5) + 'px';
+    piece.style.height = (Math.random() * 8 + 5) + 'px';
+    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    piece.style.animationDuration = (Math.random() * 2 + 2) + 's';
+    piece.style.animationDelay = Math.random() * 2 + 's';
+    container.appendChild(piece);
+    setTimeout(() => piece.remove(), 4000);
+  }
+}
+function resetGame() {
+  document.getElementById('confetti').innerHTML = '';
+  initGrid();
+}
+initGrid();
+</script>
+</body>
+</html>

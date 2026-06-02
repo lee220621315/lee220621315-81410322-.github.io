@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>形狀配對遊戲</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+  font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+.container { text-align: center; max-width: 500px; width: 100%; }
+h1 { font-size: 2rem; color: #fff; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); margin-bottom: 5px; }
+.stats { display: flex; justify-content: center; gap: 20px; margin-bottom: 15px; }
+.stat-box { background: rgba(255,255,255,0.2); padding: 6px 18px; border-radius: 15px; color: #fff; font-size: 1.1rem; font-weight: bold; }
+.round-box { background: rgba(255,255,255,0.25); border-radius: 20px; padding: 25px 20px; margin-bottom: 20px; }
+.question { font-size: 1.3rem; color: #fff; margin-bottom: 15px; font-weight: bold; }
+.target-shape { margin: 0 auto 20px; width: 120px; height: 120px; display: flex; align-items: center; justify-content: center; }
+.target-shape svg { width: 100%; height: 100%; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2)); }
+.shapes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; max-width: 360px; margin: 0 auto 15px; }
+.shape-option {
+  aspect-ratio: 1; background: rgba(255,255,255,0.3); border-radius: 20px;
+  border: 4px solid rgba(255,255,255,0.5); cursor: pointer; display: flex;
+  align-items: center; justify-content: center; transition: all 0.3s;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+.shape-option:hover { transform: scale(1.08); background: rgba(255,255,255,0.5); }
+.shape-option:active { transform: scale(0.95); }
+.shape-option svg { width: 70%; height: 70%; }
+.shape-option.correct { background: rgba(255,255,255,0.8); border-color: #66bb6a; animation: pop 0.4s ease; }
+.shape-option.wrong { border-color: #ef5350; animation: shake 0.4s ease; }
+@keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+.feedback { font-size: 1.8rem; min-height: 2.5rem; margin-bottom: 10px; }
+.btn-row { display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+.btn {
+  padding: 10px 25px; border: none; border-radius: 25px; font-size: 1.1rem;
+  font-weight: bold; cursor: pointer; color: #fff; transition: all 0.3s;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2); text-decoration: none;
+}
+.btn:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(0,0,0,0.3); }
+.btn-home { background: linear-gradient(135deg, #667eea, #764ba2); }
+.btn-next { background: linear-gradient(135deg, #4facfe, #00f2fe); display: none; }
+.btn-reset { background: linear-gradient(135deg, #f093fb, #f5576c); }
+footer { color: rgba(255,255,255,0.6); font-size: 0.85rem; margin-top: 15px; }
+.win-overlay {
+  display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.6); justify-content: center; align-items: center; z-index: 100;
+}
+.win-overlay.show { display: flex; }
+.win-box { background: #fff; border-radius: 30px; padding: 40px; text-align: center; max-width: 400px; animation: popIn 0.5s ease; }
+@keyframes popIn { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
+.win-box h2 { font-size: 2.5rem; margin-bottom: 15px; }
+.win-box p { font-size: 1.2rem; margin-bottom: 20px; color: #666; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🔷 形狀配對</h1>
+  <div class="stats">
+    <div class="stat-box">📝 題目：<span id="round">1</span>/10</div>
+    <div class="stat-box">✅ 正確：<span id="score">0</span></div>
+  </div>
+  <div class="round-box">
+    <div class="question">找出一樣的形狀！</div>
+    <div class="target-shape" id="targetShape"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="shapes-grid" id="shapesGrid"></div>
+    <button class="btn btn-next" id="nextBtn" onclick="nextRound()">➡️ 下一題</button>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn-home" href="index.html">🏠 回主選單</a>
+    <button class="btn btn-reset" onclick="resetGame()">🔄 重新開始</button>
+  </div>
+  <footer>製作人：81410322 李筱蕙</footer>
+</div>
+<div class="win-overlay" id="winOverlay">
+  <div class="win-box">
+    <h2>🎉 好厲害！</h2>
+    <p>你答對了 <strong id="finalScore">0</strong> 題！</p>
+    <button class="btn btn-reset" onclick="resetGame()">🔄 再玩一次</button>
+    <br><br>
+    <a class="btn btn-home" href="index.html">🏠 回主選單</a>
+  </div>
+</div>
+<script>
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function playTone(freq, startTime, duration, vol) {
+  const ctx = getAudioCtx();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.frequency.setValueAtTime(freq, startTime);
+  gain.gain.setValueAtTime(0, startTime);
+  gain.gain.linearRampToValueAtTime(vol, startTime + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+  osc.start(startTime);
+  osc.stop(startTime + duration);
+}
+function playCorrect() {
+  playTone(523, getAudioCtx().currentTime, 0.15, 0.3);
+  playTone(659, getAudioCtx().currentTime + 0.12, 0.2, 0.3);
+}
+function playWin() {
+  const t = getAudioCtx().currentTime;
+  [523, 659, 784, 1047].forEach((f, i) => playTone(f, t + i * 0.15, 0.3, 0.25));
+}
+const shapes = [
+  { id: 'circle', name: '圓形', svg: '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="#e53935"/></svg>' },
+  { id: 'square', name: '正方形', svg: '<svg viewBox="0 0 100 100"><rect x="8" y="8" width="84" height="84" fill="#1e88e5" rx="4"/></svg>' },
+  { id: 'triangle', name: '三角形', svg: '<svg viewBox="0 0 100 100"><polygon points="50,5 95,90 5,90" fill="#43a047"/></svg>' },
+  { id: 'star', name: '星星', svg: '<svg viewBox="0 0 100 100"><polygon points="50,5 63,35 95,38 70,60 78,93 50,77 22,93 30,60 5,38 37,35" fill="#fdd835"/></svg>' },
+  { id: 'diamond', name: '菱形', svg: '<svg viewBox="0 0 100 100"><polygon points="50,5 95,50 50,95 5,50" fill="#8e24aa"/></svg>' },
+  { id: 'heart', name: '愛心', svg: '<svg viewBox="0 0 100 100"><path d="M50,88 C25,68 5,52 5,36 C5,22 18,10 32,15 C42,19 48,30 50,34 C52,30 58,19 68,15 C82,10 95,22 95,36 C95,52 75,68 50,88Z" fill="#ec407a"/></svg>' },
+  { id: 'pentagon', name: '五邊形', svg: '<svg viewBox="0 0 100 100"><polygon points="50,5 92,38 77,90 23,90 8,38" fill="#ff7043"/></svg>' },
+  { id: 'cross', name: '十字形', svg: '<svg viewBox="0 0 100 100"><rect x="38" y="5" width="24" height="90" fill="#26c6da" rx="4"/><rect x="5" y="38" width="90" height="24" fill="#26c6da" rx="4"/></svg>' }
+];
+let currentRound = 0;
+const totalRounds = 10;
+let score = 0;
+let currentShapeId = '';
+let isAnswered = false;
+function shuffle(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+function generateRound() {
+  isAnswered = false;
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('nextBtn').style.display = 'none';
+  const shuffledShapes = shuffle([...shapes]);
+  const target = shuffledShapes[0];
+  currentShapeId = target.id;
+  document.getElementById('targetShape').innerHTML = target.svg;
+  let options = [target];
+  const others = shuffledShapes.slice(1, 4);
+  options = shuffle([...options, ...others]);
+  const grid = document.getElementById('shapesGrid');
+  grid.innerHTML = '';
+  options.forEach(shape => {
+    const div = document.createElement('div');
+    div.className = 'shape-option';
+    div.dataset.shapeId = shape.id;
+    div.innerHTML = shape.svg;
+    div.addEventListener('click', () => checkAnswer(div, shape.id));
+    grid.appendChild(div);
+  });
+}
+function checkAnswer(el, id) {
+  if (isAnswered) return;
+  isAnswered = true;
+  const allOpts = document.querySelectorAll('.shape-option');
+  allOpts.forEach(o => o.style.pointerEvents = 'none');
+  if (id === currentShapeId) {
+    playCorrect();
+    el.classList.add('correct');
+    score++;
+    document.getElementById('score').textContent = score;
+    document.getElementById('feedback').textContent = '✅ 答對了！好棒！';
+  } else {
+    el.classList.add('wrong');
+    document.getElementById('feedback').textContent = '❌ 再試試看～';
+    allOpts.forEach(o => { if (o.dataset.shapeId === currentShapeId) o.classList.add('correct'); });
+  }
+  if (currentRound < totalRounds) {
+    document.getElementById('nextBtn').style.display = 'inline-block';
+  } else {
+    setTimeout(showWin, 1000);
+  }
+}
+function nextRound() {
+  currentRound++;
+  document.getElementById('round').textContent = currentRound;
+  generateRound();
+}
+function showWin() {
+  playWin();
+  document.getElementById('finalScore').textContent = score + '/' + totalRounds;
+  document.getElementById('winOverlay').classList.add('show');
+}
+function resetGame() {
+  currentRound = 0;
+  score = 0;
+  document.getElementById('score').textContent = '0';
+  document.getElementById('winOverlay').classList.remove('show');
+  nextRound();
+}
+resetGame();
+</script>
+</body>
+</html>

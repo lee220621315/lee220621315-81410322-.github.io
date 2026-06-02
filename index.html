@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>幼兒遊戲樂園</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+.container {
+  text-align: center;
+  max-width: 600px;
+  width: 100%;
+}
+.title {
+  font-size: 3rem;
+  color: #fff;
+  text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+  margin-bottom: 10px;
+}
+.subtitle {
+  font-size: 1.2rem;
+  color: rgba(255,255,255,0.8);
+  margin-bottom: 40px;
+}
+.games {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-bottom: 50px;
+}
+.game-btn {
+  display: block;
+  padding: 25px 30px;
+  border-radius: 20px;
+  border: none;
+  cursor: pointer;
+  font-size: 1.6rem;
+  font-weight: bold;
+  color: #fff;
+  text-decoration: none;
+  transition: all 0.3s ease;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+  position: relative;
+  overflow: hidden;
+}
+.game-btn:hover { transform: translateY(-5px); box-shadow: 0 12px 28px rgba(0,0,0,0.3); }
+.game-btn:active { transform: translateY(0); }
+.game-btn .icon { font-size: 2.5rem; display: block; margin-bottom: 8px; }
+.btn1 { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+.btn2 { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+.btn3 { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); }
+.footer {
+  color: rgba(255,255,255,0.7);
+  font-size: 1rem;
+  padding: 15px;
+  border-top: 1px solid rgba(255,255,255,0.2);
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1 class="title">🎮 幼兒遊戲樂園</h1>
+  <p class="subtitle">選一個遊戲來玩吧！</p>
+  <div class="games">
+    <a class="game-btn btn1" href="game1_memory.html">
+      <span class="icon">🧠</span>
+      記憶配對遊戲
+      <small style="display:block;font-size:0.8rem;opacity:0.9;margin-top:5px;">翻翻牌，找找一樣的圖案！</small>
+    </a>
+    <a class="game-btn btn2" href="game2_counting.html">
+      <span class="icon">🔢</span>
+      數數遊戲
+      <small style="display:block;font-size:0.8rem;opacity:0.9;margin-top:5px;">數一數，有幾個呢？</small>
+    </a>
+    <a class="game-btn btn3" href="game3_shapes.html">
+      <span class="icon">🔷</span>
+      形狀配對遊戲
+      <small style="display:block;font-size:0.8rem;opacity:0.9;margin-top:5px;">找出相同的形狀！</small>
+    </a>
+  </div>
+  <div class="footer">製作人：81410322 李筱蕙</div>
+</div>
+</body>
+</html>

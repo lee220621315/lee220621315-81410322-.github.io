@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>數數遊戲</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+.container { text-align: center; max-width: 500px; width: 100%; }
+h1 { font-size: 2rem; color: #fff; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); margin-bottom: 5px; }
+.stats { display: flex; justify-content: center; gap: 20px; margin-bottom: 15px; }
+.stat-box { background: rgba(255,255,255,0.2); padding: 6px 18px; border-radius: 15px; color: #fff; font-size: 1.1rem; font-weight: bold; }
+.round-box { background: rgba(255,255,255,0.25); border-radius: 20px; padding: 20px; margin-bottom: 20px; }
+.question { font-size: 1.5rem; color: #fff; margin-bottom: 15px; font-weight: bold; }
+.objects { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 10px; min-height: 80px; }
+.object-item { font-size: 2.2rem; animation: bounceIn 0.3s ease; }
+@keyframes bounceIn { 0% { transform: scale(0); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+.answers { display: flex; justify-content: center; gap: 15px; margin-bottom: 15px; flex-wrap: wrap; }
+.answer-btn {
+  width: 80px; height: 80px; border-radius: 50%; border: 4px solid #fff;
+  background: rgba(255,255,255,0.3); font-size: 2rem; font-weight: bold;
+  color: #fff; cursor: pointer; transition: all 0.3s; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+.answer-btn:hover { transform: scale(1.1); background: rgba(255,255,255,0.5); }
+.answer-btn:active { transform: scale(0.95); }
+.answer-btn.correct { background: #66bb6a; border-color: #43a047; animation: pop 0.4s ease; }
+.answer-btn.wrong { background: #ef5350; border-color: #e53935; animation: shake 0.4s ease; }
+@keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+.feedback { font-size: 2rem; min-height: 3rem; margin-bottom: 10px; }
+.btn-row { display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; margin-top: 15px; }
+.btn {
+  padding: 10px 25px; border: none; border-radius: 25px; font-size: 1.1rem;
+  font-weight: bold; cursor: pointer; color: #fff; transition: all 0.3s;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2); text-decoration: none;
+}
+.btn:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(0,0,0,0.3); }
+.btn-home { background: linear-gradient(135deg, #667eea, #764ba2); }
+.btn-next { background: linear-gradient(135deg, #43e97b, #38f9d7); color: #333; display: none; }
+.btn-reset { background: linear-gradient(135deg, #f093fb, #f5576c); }
+footer { color: rgba(255,255,255,0.6); font-size: 0.85rem; margin-top: 15px; }
+.win-overlay {
+  display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.6); justify-content: center; align-items: center; z-index: 100;
+}
+.win-overlay.show { display: flex; }
+.win-box { background: #fff; border-radius: 30px; padding: 40px; text-align: center; max-width: 400px; animation: popIn 0.5s ease; }
+@keyframes popIn { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
+.win-box h2 { font-size: 2.5rem; margin-bottom: 15px; }
+.win-box p { font-size: 1.2rem; margin-bottom: 20px; color: #666; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🔢 數數遊戲</h1>
+  <div class="stats">
+    <div class="stat-box">📝 題目：<span id="round">1</span>/10</div>
+    <div class="stat-box">✅ 正確：<span id="score">0</span></div>
+  </div>
+  <div class="round-box">
+    <div class="question">這裡有幾個？</div>
+    <div class="objects" id="objects"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="answers" id="answers"></div>
+    <button class="btn btn-next" id="nextBtn" onclick="nextRound()">➡️ 下一題</button>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn-home" href="index.html">🏠 回主選單</a>
+    <button class="btn btn-reset" onclick="resetGame()">🔄 重新開始</button>
+  </div>
+  <footer>製作人：81410322 李筱蕙</footer>
+</div>
+<div class="win-overlay" id="winOverlay">
+  <div class="win-box">
+    <h2>🎉 太棒了！</h2>
+    <p>你答對了 <strong id="finalScore">0</strong> 題！</p>
+    <button class="btn btn-reset" onclick="resetGame()">🔄 再玩一次</button>
+    <br><br>
+    <a class="btn btn-home" href="index.html">🏠 回主選單</a>
+  </div>
+</div>
+<script>
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function playTone(freq, startTime, duration, vol) {
+  const ctx = getAudioCtx();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.frequency.setValueAtTime(freq, startTime);
+  gain.gain.setValueAtTime(0, startTime);
+  gain.gain.linearRampToValueAtTime(vol, startTime + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+  osc.start(startTime);
+  osc.stop(startTime + duration);
+}
+function playCorrect() {
+  playTone(523, getAudioCtx().currentTime, 0.15, 0.3);
+  playTone(659, getAudioCtx().currentTime + 0.12, 0.2, 0.3);
+}
+function playWin() {
+  const t = getAudioCtx().currentTime;
+  [523, 659, 784, 1047].forEach((f, i) => playTone(f, t + i * 0.15, 0.3, 0.25));
+}
+const fruits = ['🍎','🍊','🍋','🍇','🍓','🍑','🍒','🍌','🍉','🍐'];
+let currentRound = 0;
+const totalRounds = 10;
+let score = 0;
+let currentAnswer = 0;
+let isAnswered = false;
+function getRandomInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function shuffle(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+function generateRound() {
+  isAnswered = false;
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('nextBtn').style.display = 'none';
+  const count = getRandomInt(1, 10);
+  currentAnswer = count;
+  const fruit = fruits[getRandomInt(0, fruits.length - 1)];
+  const objContainer = document.getElementById('objects');
+  objContainer.innerHTML = '';
+  for (let i = 0; i < count; i++) {
+    const span = document.createElement('span');
+    span.className = 'object-item';
+    span.textContent = fruit;
+    span.style.animationDelay = (i * 0.05) + 's';
+    objContainer.appendChild(span);
+  }
+  const ansContainer = document.getElementById('answers');
+  ansContainer.innerHTML = '';
+  let options = new Set();
+  options.add(count);
+  while (options.size < 3) {
+    let offset = getRandomInt(-2, 2);
+    let opt = count + offset;
+    if (opt < 1) opt = count + getRandomInt(1, 3);
+    if (opt > 10) opt = count - getRandomInt(1, 3);
+    if (opt >= 1 && opt <= 10) options.add(opt);
+  }
+  const optArr = shuffle([...options]);
+  optArr.forEach(num => {
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.textContent = num;
+    btn.addEventListener('click', () => checkAnswer(btn, num));
+    ansContainer.appendChild(btn);
+  });
+}
+function checkAnswer(btn, num) {
+  if (isAnswered) return;
+  isAnswered = true;
+  const allBtns = document.querySelectorAll('.answer-btn');
+  allBtns.forEach(b => b.style.pointerEvents = 'none');
+  if (num === currentAnswer) {
+    playCorrect();
+    btn.classList.add('correct');
+    score++;
+    document.getElementById('score').textContent = score;
+    document.getElementById('feedback').textContent = '✅ 答對了！好棒！';
+  } else {
+    btn.classList.add('wrong');
+    document.getElementById('feedback').textContent = '❌ 再想想喔～';
+    allBtns.forEach(b => { if (parseInt(b.textContent) === currentAnswer) b.classList.add('correct'); });
+  }
+  if (currentRound < totalRounds) {
+    document.getElementById('nextBtn').style.display = 'inline-block';
+  } else {
+    setTimeout(showWin, 1000);
+  }
+}
+function nextRound() {
+  currentRound++;
+  document.getElementById('round').textContent = currentRound;
+  generateRound();
+}
+function showWin() {
+  playWin();
+  document.getElementById('finalScore').textContent = score + '/' + totalRounds;
+  document.getElementById('winOverlay').classList.add('show');
+}
+function resetGame() {
+  currentRound = 0;
+  score = 0;
+  document.getElementById('score').textContent = '0';
+  document.getElementById('winOverlay').classList.remove('show');
+  nextRound();
+}
+resetGame();
+</script>
+</body>
+</html>
